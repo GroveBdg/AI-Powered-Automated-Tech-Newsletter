@@ -1,0 +1,1217 @@
+{
+  "name": "Automatic Newsletter",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                6
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        -240
+      ],
+      "id": "4a0cbdf2-6b7d-4106-889d-0d1154ae89e1",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.rssFeeds }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        -240
+      ],
+      "id": "76bbb465-27df-4d6f-985b-9f735423b67e",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "title",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        464,
+        -240
+      ],
+      "id": "7a59e383-bf67-4ec2-b90a-1219e23e16db",
+      "name": "Remove Duplicates"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a03a63ba-ed5f-4f69-97cf-1e0856d4fabb",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "n8n",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "7185f9c0-a47c-4cc5-a10e-7846e814a76d",
+              "leftValue": "={{ $json.pubDate }}",
+              "rightValue": "={{ $now.minus(4, 'days') }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            },
+            {
+              "id": "ed1c8386-743a-47ca-a31c-ddff978b0783",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "AI",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "0a11844d-f021-4e5f-a0da-5d082f02dec4",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Machine Learning",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "bf726baa-833b-4c76-b69c-dee34b87b81d",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Cloud Computing",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "eb67c64b-f2a8-4f75-ae94-5032d410821d",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "IoT",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "37d1fdbe-417b-4c40-bab0-c3afacf54ea9",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "ML",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "d1aa23fc-e53e-4463-99fc-485efcbda020",
+              "leftValue": "={{ $json.title }}",
+              "rightValue": "Internet of Things",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        -240
+      ],
+      "id": "f07b8e66-55bd-4921-910b-384bbf59aae0",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.articles }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "=# Role\nCreate a professional newsletter in English.\n\n# Selection Criteria\n1. AI or Artificial Intelligence \n2. ML or Machine learning\n3. n8n\n4. Cloud Computing\n5. IoT or Internet of Things\n\n# Task\nStart with a short introduction and end with a summary of trends.\n\n# Required Behavior \n- Select ONLY the articles that match the **Selection Criteria**.\n- Skip all items that do not match the criteria. - Do not modify titles or links.\n- The number of returned articles may be smaller than the input.\n\n# Output Format\nGenerate ONLY a JSON array of articles. Each article must have:\n- title: string (article title)\n- summary: string (3-sentence summary)\n- link: string (URL)\n- category_name: string (preserve original category_name exactly)\n- Do NOT include Markdown, extra text, or commentary. \n- The JSON must be valid and parsable.\n\n# Important\n- Do NOT modify titles, links, or category_name\n- Preserve ALL fields from input\n- Only add the \"summary\" field\n- Return valid JSON array\n\n\n"
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        544,
+        -32
+      ],
+      "id": "f6c83877-2e7a-477e-8fad-24b32e5e2e84",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "mode": "markdownToHtml",
+        "markdown": "={{ \n(() => {\n    const articles = $json.output || [];\n    \n    const categoryConfig = {\n        'Artificial Intelligence': { color: '#3498db', emoji: '🤖', bg: '#ecf0f1' },\n        'Machine Learning': { color: '#9b59b6', emoji: '🧠', bg: '#f4ecf7' },\n        'Cloud Computing': { color: '#1abc9c', emoji: '☁️', bg: '#e8f8f5' },\n        'Internet of Things': { color: '#e74c3c', emoji: '🔌', bg: '#fadbd8' },\n        'n8n / Automation': { color: '#f39c12', emoji: '⚡', bg: '#fef5e7' }\n    };\n    \n    const grouped = {};\n    \n    articles.forEach(article => {\n        const cat = article.category_name;\n        if(!cat) return;\n        if(!grouped[cat]) grouped[cat] = [];\n        grouped[cat].push(article);\n    });\n\n    let md = '# 📰 Technology Newsletter\\n\\n';\n    md += '<div style=\"text-align: center; color: #7f8c8d; font-size: 1.2em; margin-bottom: 30px;\">Your weekly tech digest</div>\\n\\n';\n    \n    Object.entries(grouped).forEach(([category, items]) => {\n        if(items.length === 0) return;\n        \n        const config = categoryConfig[category] || { color: '#34495e', emoji: '📌', bg: '#ecf0f1' };\n        \n        md += `<div style=\"background: ${config.bg}; border-radius: 8px; padding: 20px; margin: 24px 0; border-top: 3px solid ${config.color};\">\\n\\n`;\n        md += `<h2 style=\"color: ${config.color}; margin-top: 0;\">${config.emoji} ${category}</h2>\\n\\n`;\n        \n        items.forEach((a, idx) => {\n            md += `<div style=\"background: white; padding: 16px; border-radius: 6px; margin: 12px 0;\">\\n\\n`;\n            md += `<h3 style=\"margin-top: 0; margin-bottom: 12px;\"><a href=\"${a.link}\" style=\"color: ${config.color}; text-decoration: none; font-size: 1.15em;\">${a.title}</a></h3>\\n\\n`;\n            md += `<p style=\"color: #2c3e50; line-height: 1.6; margin-bottom: 12px;\">${a.summary}</p>\\n\\n`;\n            md += `<a href=\"${a.link}\" style=\"color: ${config.color}; text-decoration: none; font-weight: 500;\">→ Read article</a>\\n\\n`;\n            md += `</div>\\n\\n`;\n        });\n        \n        md += `</div>\\n\\n`;\n    });\n\n    return md;\n})()\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.markdown",
+      "typeVersion": 1,
+      "position": [
+        832,
+        -32
+      ],
+      "id": "ec0f8480-5f3d-4121-a63a-3cbd53ad8f43",
+      "name": "Markdown"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "[\n  {\n    \"title\": \"Sample Article 1\",\n    \"summary\": \"This is a 3-sentence summary of the first article.\",\n    \"link\": \"https://example.com/article1\",\n    \"category_name\": \"AI\"\n  },\n  {\n    \"title\": \"Sample Article 2\",\n    \"summary\": \"This is a 3-sentence summary of the second article.\",\n    \"link\": \"https://example.com/article2\",\n    \"category_name\": \"Machine Learning\"\n  }\n]"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        672,
+        112
+      ],
+      "id": "1de1d7a2-1837-4b21-8eb0-230c4480e21a",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "sendTo": "sebkaz.n8n@gmail.com",
+        "subject": "=Technology Newsletter – {{ new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' }).replace(',', '') }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1168,
+        -32
+      ],
+      "id": "d9d63dad-6446-4107-8612-97f1c504d4ed",
+      "name": "Send a message",
+      "webhookId": "5ca5e525-3ef9-4d9d-a6d1-6068a4e1fb40",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "gOpSSh0fESEacjJf",
+          "name": "Gmail account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "03a6b984-5286-45f6-ad55-3c611e14ec62",
+              "leftValue": "={{ new Date().getDay().toString() }}",
+              "rightValue": "6",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        384,
+        -32
+      ],
+      "id": "bb3ead65-bf51-4e87-812e-67e39ca7f05f",
+      "name": "Check if it's Saturday"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cf51089a-de08-459b-bd48-021c8ce9ef0c",
+              "name": "title",
+              "value": "={{ $json.title }}",
+              "type": "string"
+            },
+            {
+              "id": "7829e53f-8366-46c8-a3fc-e16249f8d6ce",
+              "name": "contentSnippet",
+              "value": "={{ $json.contentSnippet }}",
+              "type": "string"
+            },
+            {
+              "id": "020200d9-1056-467f-b161-8b5bcbebe0ef",
+              "name": "pubDate",
+              "value": "={{ $json.pubDate }}",
+              "type": "string"
+            },
+            {
+              "id": "9563e389-bc97-45ba-90ca-71b47862d563",
+              "name": "link",
+              "value": "={{ $json.link }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        -240
+      ],
+      "id": "127a2c83-c467-4822-9176-f978d329e256",
+      "name": "Normalize Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregates all articles with categories\n\nconst allArticles = $items().map(item => ({\n  title: item.json.title,\n  contentSnippet: item.json.contentSnippet,\n  pubDate: item.json.pubDate,\n  link: item.json.link,\n  category_name: item.json.output?.category_name || 'Other'\n}));\n\nreturn [{\n  json: {\n    articles: allArticles,\n    totalCount: allArticles.length\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        -32
+      ],
+      "id": "41433383-9860-473d-ac71-ac7d1fc52e14",
+      "name": "Aggregate All Articles"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.title }}{{ $json.contentSnippet }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"category_name\": {\n      \"type\": \"string\",\n      \"enum\": [\"Artificial Intelligence\", \"Machine Learning\", \"Cloud Computing\", \"Internet of Things\", \"n8n / Automation\"]\n    }\n  },\n  \"required\": [\"category_name\"]\n}",
+        "options": {
+          "systemPromptTemplate": "=When analyzing the text, map synonyms to the defined categories from the enum list:\n\nIf you find 'ML' you MUST assign the category 'Machine Learning'.\nIf you find 'AI' you MUST assign the category 'Artificial Intelligence'.\nIf you find 'IoT' you MUST assign the category 'Internet of Things'.\nIf you find 'AWS', 'Amazon Web Services', 'Azure', 'GCP', 'Google Cloud Platform','cloud infrastructure', 'serverless', 'SaaS', 'PaaS', 'IaaS' you MUST assign the category 'Cloud Computing'."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1056,
+        -240
+      ],
+      "id": "890191f8-a2f9-439e-a278-da29d747ebd8",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4319f8c2-bbad-41f4-8721-6bf7e63d8e33",
+              "name": "html",
+              "value": "=<div style=\"font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #000000; background-color: #f0f4f8; padding: 20px; border-radius: 10px; max-width: 700px; margin: auto;\">\n{{ $json.data }}\n</div>",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        992,
+        -32
+      ],
+      "id": "122f15a2-0829-49f6-9727-9f80b0f3fa74",
+      "name": "Add HTML Styles"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1594dced-a12e-4764-a23b-7ad8f6fc1afa",
+              "name": "rssFeeds",
+              "value": "=[\n  \"https://arstechnica.com/tag/ai-ml/feed/\",\n  \"https://arstechnica.com/tag/internet-of-things/feed/\",\n\"https://www.iot-now.com/feed/\",\n  \"https://iot-analytics.com/feed/\",\n  \"https://www.wired.com/feed/tag/ai/latest/rss\",\n  \"https://iottechnews.com/feed/\",\n  \"https://techcrunch.com/tag/ai/feed/\",\n  \"https://techxplore.com/rss-feed/machine-learning-ai-news/\",\n\"https://news.mit.edu/rss/topic/machine-learning\",\n  \"https://www.cloudcomputing-news.net/feed/\",\n\"https://cloudtweaks.com/feed/\",\n\"https://aws.amazon.com/blogs/aws/feed/\",\n\"https://cloudblog.withgoogle.com/rss/\",\n\"https://www.thomasmaurer.ch/feed/\",\n  \"https://blog.n8n.io/rss/\"\n]",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -16,
+        -240
+      ],
+      "id": "6f7a0712-5108-466b-9f0e-cb8682b4b3ea",
+      "name": "RSS Feeds"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rssFeeds",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        144,
+        -240
+      ],
+      "id": "b13773aa-f295-45d2-9480-809b7a0860ed",
+      "name": "Split Out RSS Items"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "output",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        992,
+        160
+      ],
+      "id": "aaf1e3ed-3c41-4f6e-85f1-6f6655cb3126",
+      "name": "Split Out LLM Output"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -224,
+        -32
+      ],
+      "id": "be58d0d1-70b7-4ace-a9d2-8cd69a92ab8f",
+      "name": "Merge Articles&Category"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "schema": {
+          "__rl": true,
+          "mode": "list",
+          "value": "public"
+        },
+        "table": {
+          "__rl": true,
+          "value": "newsletter",
+          "mode": "list",
+          "cachedResultName": "newsletter"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "link": "={{ $json.link }}",
+            "title": "={{ $json.title }}",
+            "category": "={{ $json.category_name }}",
+            "summary": "={{ $json.summary }}"
+          },
+          "matchingColumns": [
+            "link"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": true,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "inserted_at",
+              "displayName": "inserted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "dateTime",
+              "canBeUsedToMatch": false,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        1168,
+        304
+      ],
+      "id": "9b341670-af86-44ee-925a-9bbf27912d17",
+      "name": "CockroachDB: Upsert Newsletter Table",
+      "credentials": {
+        "postgres": {
+          "id": "kgc8ZsUEOVmbCdgT",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "base": {
+          "__rl": true,
+          "value": "appQJWQRvyq1qufj4",
+          "mode": "list",
+          "cachedResultName": "Newsletter",
+          "cachedResultUrl": "https://airtable.com/appQJWQRvyq1qufj4"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblUN5dURlb6HizTj",
+          "mode": "list",
+          "cachedResultName": "Table 1",
+          "cachedResultUrl": "https://airtable.com/appQJWQRvyq1qufj4/tblUN5dURlb6HizTj"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Title": "={{ $json.title }}",
+            "Link": "={{ $json.link }}",
+            "Category": "={{ $json.category_name }}",
+            "Summary": "={{ $json.summary }}"
+          },
+          "matchingColumns": [
+            "Link"
+          ],
+          "schema": [
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": true,
+              "removed": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "options",
+              "options": [
+                {
+                  "name": "Artificial Intelligence",
+                  "value": "Artificial Intelligence"
+                },
+                {
+                  "name": "Machine Learning",
+                  "value": "Machine Learning"
+                },
+                {
+                  "name": "Cloud Computing",
+                  "value": "Cloud Computing"
+                },
+                {
+                  "name": "Internet of Things",
+                  "value": "Internet of Things"
+                },
+                {
+                  "name": "n8n / Automation",
+                  "value": "n8n / Automation"
+                }
+              ],
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Link",
+              "displayName": "Link",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1168,
+        160
+      ],
+      "id": "68a73a34-70df-41cc-9be8-0e22d8304046",
+      "name": "Upsert a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "g4MDpX8gsgbI0n0A",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "##  Schedule Trigger\nTriggers the workflow weekly at 7:00 AM.\nInterval: Every Saturday at 07:00.\nInitiates the entire newsletter generation process\n\n",
+        "height": 304
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -272,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "9626e842-463a-4a6c-bda3-4e1c23888735",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## RSS Feeds\nDefines all RSS feed sources.\nCovers AI, ML, Cloud, IoT, and n8n topics.",
+        "height": 304,
+        "width": 150,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -32,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "7235237b-fe86-4a53-a7fe-bbbaf5f033bf",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Split Out RSS Items\nSplits the RSS feed array into individual items.",
+        "height": 304,
+        "width": 150,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        112,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "67046b2a-4090-416f-a74f-20de7570a6a6",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## RSS Read\nFetches articles from each RSS feed\nReads XML/RSS feed content.\nExtracts title, link, date, content snippet.\n",
+        "height": 304,
+        "width": 176,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        256,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "25112cc0-d60d-473f-bd37-04c20bf4a552",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "## Remove Duplicates\nEliminates duplicate articles by title.\n",
+        "height": 304,
+        "width": 160,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        432,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "a71d6344-0f89-4f65-ad71-249816759e78",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Filter\nFilters articles by keywords and date.\nKeywords: n8n, AI, ML, Machine Learning, Cloud Computing, IoT, Internet of Things.",
+        "height": 304,
+        "width": 176,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        592,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "67826294-2591-4c26-96e8-2916a82ce315",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "content": "## Normalize Fields\nStandardizes article data structure.\n\nExtracts: title, contentSnippet, pubDate, link\nCreates consistent field names.",
+        "height": 304,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        768,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "114d22d5-fa22-47fe-b715-0379537129cc",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "content": "## Information Extractor\nAI-powered category extraction.\n\nMaps keywords to predefined categories.\nHandles synonyms (ML→Machine Learning, AI→Artificial Intelligence, IoT→Internet of Things).",
+        "height": 304,
+        "width": 336,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1008,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "4befb2b9-7003-489c-a70a-b3cc98f94189",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "## Merge Articles&Category\n\n\n\n\n\n\n\n\n\n\n\nCombines articles with their extracted categories.\n\nMerge mode: Combine by position.\nLinks original article data with AI-assigned category.\nEnsures each article has complete information.",
+        "height": 432,
+        "width": 256,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -272,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "ff61a1c1-b60d-4972-8c34-0c53b42700df",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "content": "## Balance Categories\n\n\n\n\n\n\n\n\n\n\nLimits articles per category (MAX = 2).\nRanking criteria:\n1. Keyword count in title (highest first)\n2. Keyword count in content (tie-breaker)\n3. Date (newest first, final tie-breaker)\nReturns relevance-sorted articles.",
+        "height": 432,
+        "width": 192,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -16,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "99a91463-c7e5-4227-85f6-21ac10797a4d",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "content": "## Aggregate All Articles\n\n\n\n\n\n\n\n\n\n\nCombines all filtered articles into single object.\n\nCreates articles array with all data.\nAdds totalCount field.\nPrepares payload for LLM processing.",
+        "height": 432,
+        "width": 176,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        176,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "718b51ab-cf99-4612-84e0-b91c6f0b5d9d",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "content": "## Check if it's Saturday\n\n\n\n\n\n\n\n\n\n\nVerifies if current day is Saturday.\n\nCondition: new Date().getDay() === 6\nOnly allows email sending on Saturday.\nGates the newsletter distribution.",
+        "height": 432,
+        "width": 192,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        352,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "37c9d46b-6af5-4768-b582-969386546f25",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "## Basic LLM Chain\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nGenerates newsletter summaries using AI.\n\n\nCreates 3-sentence summary for each article\nOutputs JSON array with title, summary, link, category_name.",
+        "height": 576,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        544,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "15fc8a58-3e2a-4dfd-a0c4-720ae36cc042",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "content": "## Markdown\n\n\n\n\n\n\n\n\n\n\n\n\nConverts articles to HTML newsletter\nGroups articles by category.\nGenerates professional HTML structure.",
+        "height": 336,
+        "width": 192,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        784,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "a2b0460d-9d02-4fff-b98f-2a8458384330",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n## Split Out LLM Output\nSplits JSON array into individual articles.\n\nConverts output array to separate items.\nEnables database and Airtable operations.\nEach article becomes one record.",
+        "height": 240,
+        "width": 336,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        784,
+        224
+      ],
+      "typeVersion": 1,
+      "id": "6f8d0ab9-0093-412e-a4ce-e058accb3b09",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "content": "## Add HTML Styles\n\n\n\n\n\n\n\n\n\n\nWraps newsletter in container styles",
+        "height": 368,
+        "width": 150,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        976,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "084fda42-402c-48f7-be97-cd28a5305d10",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "content": "## Send a message\nSends newsletter via Gmail.\n",
+        "height": 224,
+        "width": 224,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1120,
+        -112
+      ],
+      "typeVersion": 1,
+      "id": "1f12e9aa-950f-48af-892d-e4d28cd1c832",
+      "name": "Sticky Note16"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n### CockroachDB & Airtable: Upsert Newsletter Table\n",
+        "height": 384,
+        "width": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1120,
+        80
+      ],
+      "typeVersion": 1,
+      "id": "7939a856-ca41-4061-bfe0-57fe8be5b80a",
+      "name": "Sticky Note18"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        560,
+        128
+      ],
+      "id": "dd156b97-bb69-440a-b05b-bf661141f075",
+      "name": "Gemini Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "I9av01fz7ctA8QnZ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Limits the number of articles to a maximum of N per category\n\nconst MAX_PER_CATEGORY = 2; // Limit for each category\n\n// Helper function to count keyword occurrences (case-insensitive)\nfunction countOccurrences(text, keywords) {\n  if (!text) return 0;\n  const lowerText = text.toLowerCase();\n  return keywords.reduce((count, keyword) => {\n    const regex = new RegExp(keyword.toLowerCase(), 'g');\n    const matches = lowerText.match(regex);\n    return count + (matches ? matches.length : 0);\n  }, 0);\n}\n\n// Map categories to their relevant keywords/phrases\nconst categoryKeywords = {\n  'Artificial Intelligence': ['artificial intelligence', 'ai'],\n  'Machine Learning': ['machine learning', 'ml'],\n  'Cloud Computing': ['cloud computing', 'cloud', 'aws', 'azure', 'gcp', 'google cloud', 'amazon web services'],\n  'Internet of Things': ['internet of things', 'iot'],\n  'n8n / Automation': ['n8n', 'automation'],\n  'Other': []\n};\n\n// Group articles by category\nconst grouped = {};\n\n$items().forEach(item => {\n  const category = item.json.output?.category_name || 'Other';\n  \n  if (!grouped[category]) {\n    grouped[category] = [];\n  }\n  \n  grouped[category].push(item);\n});\n\n// Select up to MAX_PER_CATEGORY articles from each category\nconst balanced = [];\n\nObject.entries(grouped).forEach(([category, items]) => {\n  const keywords = categoryKeywords[category] || [];\n  \n  // Sort by: 1) title occurrences, 2) content occurrences, 3) date (newest first)\n  const sorted = items.sort((a, b) => {\n    // Count occurrences in title\n    const titleCountA = countOccurrences(a.json.title, keywords);\n    const titleCountB = countOccurrences(b.json.title, keywords);\n    \n    if (titleCountA !== titleCountB) {\n      return titleCountB - titleCountA; // Higher count first\n    }\n    \n    // If title counts are equal, compare content occurrences\n    const contentCountA = countOccurrences(a.json.contentSnippet, keywords);\n    const contentCountB = countOccurrences(b.json.contentSnippet, keywords);\n    \n    if (contentCountA !== contentCountB) {\n      return contentCountB - contentCountA; // Higher count first\n    }\n    \n    // If both counts are equal, sort by date (newest first)\n    const dateA = new Date(a.json.pubDate || 0);\n    const dateB = new Date(b.json.pubDate || 0);\n    return dateB - dateA;\n  });\n  \n  // Take only the first MAX_PER_CATEGORY articles\n  const limited = sorted.slice(0, MAX_PER_CATEGORY);\n  balanced.push(...limited);\n});\n\n// Return balanced articles\nreturn balanced;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        -32
+      ],
+      "id": "d82fcef7-78d2-428f-946f-755b6e19a7f2",
+      "name": "Balance Categories"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicates": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Normalize Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Markdown",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Split Out LLM Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Markdown": {
+      "main": [
+        [
+          {
+            "node": "Add HTML Styles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if it's Saturday": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Fields": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge Articles&Category",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Aggregate All Articles": {
+      "main": [
+        [
+          {
+            "node": "Check if it's Saturday",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        []
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "Merge Articles&Category",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add HTML Styles": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Feeds": {
+      "main": [
+        [
+          {
+            "node": "Split Out RSS Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out RSS Items": {
+      "main": [
+        [
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out LLM Output": {
+      "main": [
+        [
+          {
+            "node": "CockroachDB: Upsert Newsletter Table",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upsert a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Articles&Category": {
+      "main": [
+        [
+          {
+            "node": "Balance Categories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert a record": {
+      "main": [
+        []
+      ]
+    },
+    "CockroachDB: Upsert Newsletter Table": {
+      "main": [
+        []
+      ]
+    },
+    "Gemini Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Balance Categories": {
+      "main": [
+        [
+          {
+            "node": "Aggregate All Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "f9d782c6-edf8-46bb-94db-d760f0dbc168",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4de8a13b1a92f934a2c777a93d52eceb8549afda747f6c680f227b748b6c36da"
+  },
+  "id": "omsIIIRqbICWIqYn",
+  "tags": []
+}

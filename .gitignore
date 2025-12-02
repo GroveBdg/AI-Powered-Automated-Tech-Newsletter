@@ -1,0 +1,85 @@
+# -------------------------------
+# Node.js dependencies
+# -------------------------------
+node_modules/
+package-lock.json
+yarn.lock
+
+# -------------------------------
+# Environment variables (API keys, secrets)
+# -------------------------------
+.env
+.env.local
+.env.*.local
+*.env
+
+# -------------------------------
+# n8n local data
+# -------------------------------
+.n8n/
+n8n.db
+
+# -------------------------------
+# Credentials & Sensitive Data
+# -------------------------------
+# IMPORTANT: Never commit credentials!
+credentials.json
+*-credentials.json
+
+# -------------------------------
+# Airtable & API Keys
+# -------------------------------
+# Make sure no API keys are hardcoded in workflow
+airtable-config.json
+
+# -------------------------------
+# Logs
+# -------------------------------
+*.log
+logs/
+
+# -------------------------------
+# OS system files
+# -------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# -------------------------------
+# IDE/editor specific files
+# -------------------------------
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# -------------------------------
+# Temporary files / caches
+# -------------------------------
+*.tmp
+*.swp
+*.swo
+.cache/
+dist/
+build/
+
+# -------------------------------
+# Optional: ignore other local config files
+# -------------------------------
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# -------------------------------
+# Backup files
+# -------------------------------
+*.bak
+*.backup
+*~
+
+# -------------------------------
+# Test data (if you create test outputs)
+# -------------------------------
+test-output/
+*.test.json
